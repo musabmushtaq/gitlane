@@ -35,19 +35,23 @@ its color down the page.
 
 ## Shapes the tests must cover
 
-| Fixture | Why |
-|---|---|
-| Linear history | Baseline: one lane |
-| Single branch and merge | Fork and merge lines |
-| Two long-lived branches | Lane stability over many rows |
-| Octopus merge | A commit with three or more parents |
-| Criss-cross merges | Lines that cross |
-| Multiple root commits | Lanes that start unrelated |
-| Detached HEAD | Ref labels without a branch |
-| Many tags and branches on one commit | Label layout |
-| Shallow clone | Parents that are missing from the list |
+| Fixture | Builder | Why |
+|---|---|---|
+| Linear history | `buildLinear` | Baseline: one lane |
+| Single branch and merge | `buildBranchMerge` | Fork and merge lines |
+| Two long-lived branches | `buildLongLivedBranches` | Lane stability over many rows |
+| Octopus merge | `buildOctopus` | A commit with three or more parents |
+| Criss-cross merges | `buildCrissCross` | Lines that cross |
+| Multiple root commits | `buildMultipleRoots` | Lanes that start unrelated |
+| Detached HEAD | `buildDetachedHead` | Ref labels without a branch |
+| Many tags and branches on one commit | `buildManyRefs` | Label layout |
+| Shallow clone | `buildShallow` | Parents that are missing from the list |
 
-Each fixture is built by a script in `tests/fixtures/`, so the history is reproducible.
+Each fixture is built by a function in `tests/fixtures/build.js`, so the history is
+reproducible: dates, author and git config are fixed, and the same code gives the same
+hashes. `node tests/fixtures/build.js [outDir]` generates all of them (default
+`tests/.tmp/fixtures`). `EXPECTED` in the same file records the commit, merge and root
+counts, branches and tags of each shape for the tests to check.
 
 ## Known hard parts
 
