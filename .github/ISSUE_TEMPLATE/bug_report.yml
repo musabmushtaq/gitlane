@@ -1,0 +1,32 @@
+name: Bug report
+description: Something is drawn wrongly or does not work
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: History shape
+      description: For graph problems, describe the branches and merges involved. A screenshot helps.
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: input
+    id: git
+    attributes:
+      label: git version
+      placeholder: git version 2.55.0
+  - type: input
+    id: version
+    attributes:
+      label: gitlane version
