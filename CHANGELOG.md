@@ -9,4 +9,5 @@ All notable changes are listed here. Format follows
 ### Added
 - Tauri application skeleton that opens an empty window.
 - CI workflow running the frontend tests and a Rust check.
+- Reproducible fixture repositories for each history shape the layout must handle.
 - Project documentation: README, roadmap, contributing guide, architecture and layout notes.
