@@ -20,12 +20,13 @@ function classify(name, remotes) {
 
 // Parses a %D decoration string into a list of head, branch, remote and tag refs.
 // Without `remotes`, any name containing a slash counts as a remote branch.
+// The "grafted" marker git adds at a shallow clone boundary is not a ref and is skipped.
 export function parseRefs(decoration, remotes) {
   const refs = [];
   const remoteSet = remotes ? new Set(remotes) : null;
   for (const raw of String(decoration ?? "").split(",")) {
     const item = raw.trim();
-    if (!item) continue;
+    if (!item || item === "grafted") continue;
     if (item === "HEAD") {
       refs.push({ type: "head", name: "HEAD" });
     } else if (item.startsWith("HEAD -> ")) {
