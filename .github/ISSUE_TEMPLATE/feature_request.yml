@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something gitlane should do
+labels: ["feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or workflow, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like gitlane to do?
+  - type: textarea
+    id: reference
+    attributes:
+      label: Is there an existing tool that does it well?
+      description: For example a feature in Git Graph or another client.
