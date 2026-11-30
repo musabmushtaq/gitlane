@@ -19,7 +19,7 @@ A small, fast git graph viewer for the desktop, inspired by the VS Code extensio
 
 | Version | Scope |
 |---|---|
-| v0.1 | Commit graph, ref labels (branches, tags, HEAD), commit details, refresh |
+| v0.1 | Repository switcher, commit graph, ref labels (branches, tags, HEAD), commit details, refresh |
 | v0.2 | Branch filter, search, diff view, large-repo paging |
 | v0.3+ | Basic git actions, based on requests |
 
@@ -28,6 +28,7 @@ Full plan and dates: [docs/roadmap.md](docs/roadmap.md).
 ## Documentation
 
 - [Roadmap](docs/roadmap.md): milestones and timeline
+- [Design](docs/design.md): how the app should look and behave
 - [Architecture](docs/architecture.md): how the app is put together
 - [Graph layout](docs/graph-layout.md): how commits are placed into lanes
 - [Development guide](docs/development.md): build, run, test
