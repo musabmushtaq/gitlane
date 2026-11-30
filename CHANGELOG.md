@@ -10,3 +10,4 @@ All notable changes are listed here. Format follows
 - Tauri application skeleton that opens an empty window.
 - CI workflow running the frontend tests and a Rust check.
 - Project documentation: README, roadmap, contributing guide, architecture and layout notes.
+- Git log parser that turns `git log` output into commit objects with parents and refs.

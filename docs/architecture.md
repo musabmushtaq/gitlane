@@ -50,6 +50,52 @@ Tests use Node's built-in test runner, so there are no JS test dependencies.
 4. The parser produces commit objects. The layout assigns lanes. The renderer draws rows.
 5. Selecting a commit asks the backend for `git show` details, shown in a side panel.
 
+## Log format
+
+The backend runs this command and returns the output untouched:
+
+```
+git log --all --date-order --format=%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s
+```
+
+`src/parser.js` exports the format as `LOG_FORMAT` and the arguments as `LOG_ARGS`, so the
+backend and the parser share one definition.
+
+Each record starts with the Record Separator (U+001E). Fields inside a record are split by
+the Unit Separator (U+001F). Neither character can appear in a subject, name or ref, so no
+quoting is needed. Fields, in order:
+
+| Field | Git placeholder | Notes |
+|---|---|---|
+| hash | `%H` | Full hash |
+| parents | `%P` | Space-separated full hashes; empty for a root commit |
+| author | `%an` | Author name |
+| email | `%ae` | Author email |
+| timestamp | `%at` | Author time, unix seconds |
+| refs | `%D` | For example `HEAD -> main, tag: v1.0, origin/main` |
+| subject | `%s` | First line of the message |
+
+`parseLog(text)` returns commits in the order git printed them (newest first):
+
+```
+Commit = { hash, parents: string[], author, email, timestamp: number, refs: Ref[], subject }
+Ref    = { type: 'head' | 'branch' | 'remote' | 'tag', name: string, current?: boolean }
+```
+
+Ref rules:
+
+- `HEAD -> main` gives a `head` ref named `HEAD` and a `branch` ref `main` with `current: true`.
+- A bare `HEAD` (detached) gives only the `head` ref.
+- `tag: v1.0` gives a `tag` ref named `v1.0`.
+- A name with a slash, such as `origin/main` or `origin/HEAD`, is a `remote` ref and keeps its
+  prefix. Any other name is a local `branch`.
+- `%D` does not say which names are remotes, so a local branch like `feat/x` looks like a
+  remote. Pass the remote names, `parseLog(text, { remotes: ['origin'] })`, to classify
+  by remote name instead. Backend code that knows the remotes should do this.
+
+The parser skips records with no hash or too few fields, accepts CRLF line endings, and
+returns `[]` for empty input.
+
 ## Design decisions
 
 - **Shell out to git.** It matches what users already trust, supports every repo feature,
