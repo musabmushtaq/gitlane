@@ -7,4 +7,6 @@ All notable changes are listed here. Format follows
 ## [Unreleased]
 
 ### Added
+- Tauri application skeleton that opens an empty window.
+- CI workflow running the frontend tests and a Rust check.
 - Project documentation: README, roadmap, contributing guide, architecture and layout notes.
