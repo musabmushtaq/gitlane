@@ -131,3 +131,11 @@ test("non-numeric timestamp falls back to 0", () => {
   const [c] = parseLog(rec({ hash: h("a"), at: "abc" }));
   assert.equal(c.timestamp, 0);
 });
+
+test("the grafted marker at a shallow boundary is not a ref", () => {
+  assert.deepEqual(parseRefs("grafted"), []);
+  assert.deepEqual(parseRefs("HEAD -> main, grafted"), [
+    { type: "head", name: "HEAD" },
+    { type: "branch", name: "main", current: true },
+  ]);
+});
