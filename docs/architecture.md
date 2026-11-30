@@ -44,7 +44,7 @@ Tests use Node's built-in test runner, so there are no JS test dependencies.
 
 ## Data flow
 
-1. The user opens a repository folder.
+1. The user picks a repository from the switcher or opens a folder.
 2. The frontend asks the backend for the log and the ref list.
 3. The backend runs `git log --all --date-order` with a fixed `--format` and returns text.
 4. The parser produces commit objects. The layout assigns lanes. The renderer draws rows.
