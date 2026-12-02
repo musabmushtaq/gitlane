@@ -1,14 +1,17 @@
 name: Release
 
-# Builds the Windows installers. On a pull request into main the installers are kept as
-# workflow artifacts so the release build is checked before merging. On a version tag they
-# are attached to a draft GitHub release, which the maintainer reviews and publishes.
+# Builds the Windows installers. A push to a release prep branch (chore/release-*), a pull
+# request into main, or a manual run keeps them as workflow artifacts, so the release build
+# is tried before anything is merged. On a version tag they are attached to a draft GitHub
+# release, which the maintainer reviews and publishes.
 
 on:
+  push:
+    branches: ["chore/release-*"]
+    tags: ["v*"]
   pull_request:
     branches: [main]
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
