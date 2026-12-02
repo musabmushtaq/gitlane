@@ -593,18 +593,22 @@ kbd {
 }
 
 .subject {
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: min(12ch, 50%);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .refs {
-  flex: none;
+  flex: 0 4 auto;
+  min-width: 0;
   display: inline-flex;
   gap: 4px;
+  overflow: hidden;
 }
 
 .pill {
+  flex: none;
   display: inline-block;
   max-width: 220px;
   overflow: hidden;

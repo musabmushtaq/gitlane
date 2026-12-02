@@ -42,6 +42,14 @@ export function lanesWidth(laneCount, laneWidth = LANE_WIDTH) {
   return Math.max(1, Math.min(laneCount, MAX_LANES_SHOWN)) * laneWidth + 4;
 }
 
+// Returns the width of the lane column: every lane when it fits, otherwise at most 40% of the
+// available width (never fewer than six lanes), so wide histories leave room for the messages.
+export function laneColumnWidth(laneCount, available, laneWidth = LANE_WIDTH) {
+  const full = lanesWidth(laneCount, laneWidth);
+  const cap = Math.max(lanesWidth(6, laneWidth), Math.floor(Math.max(0, Number(available) || 0) * 0.4));
+  return Math.min(full, cap);
+}
+
 // Returns the SVG markup for one row: its lines and its commit node. Only numbers and class names go in.
 export function rowSvg(row, laneCount, options = {}) {
   const laneWidth = options.laneWidth ?? LANE_WIDTH;
