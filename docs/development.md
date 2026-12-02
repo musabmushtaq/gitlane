@@ -79,10 +79,12 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md).
 ## Releases
 
 1. Merge finished work into `dev`, including any pending `docs` branch.
-2. Update [CHANGELOG.md](../CHANGELOG.md) and the version in the Tauri config.
-3. Open a pull request from `dev` into `main`. The Release workflow builds the NSIS and MSI
-   installers on it and keeps them as workflow artifacts, so they can be tried before
-   merging.
+2. Update [CHANGELOG.md](../CHANGELOG.md) and the version on a `chore/release-vX.Y.Z`
+   branch. Pushing it runs the Release workflow, which builds the NSIS and MSI installers
+   and keeps them as workflow artifacts, so they can be tried before merging. The workflow
+   can also be started by hand from the Actions tab once it is on `main`.
+3. Merge the release branch into `dev` and open a pull request from `dev` into `main`. The
+   Release workflow builds the installers again on it.
 4. Merge it, tag the merge commit `vX.Y.Z` and push the tag. The tag must match the
    version in `src-tauri/tauri.conf.json`, or the build stops.
 5. The Release workflow builds the installers again and attaches them to a draft GitHub
