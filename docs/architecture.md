@@ -32,7 +32,10 @@ src/                 frontend
   render.js          lanes and rows -> DOM/SVG
   style.css
 src-tauri/           backend
-  src/main.rs        command definitions
+  src/lib.rs         command registration
+  src/git.rs         runs git, commit details
+  src/repos.rs       repository scan
+  src/state.rs       state file
 tests/
   fixtures/          scripts that build repos with specific histories
   parser.test.js
@@ -95,6 +98,46 @@ Ref rules:
 
 The parser skips records with no hash or too few fields, accepts CRLF line endings, and
 returns `[]` for empty input.
+
+## Backend commands
+
+The frontend calls these with `invoke`, using camelCase argument names (`repoPath`).
+Every command is async and returns either its value or a short error string meant to be
+shown to the user. Commands that run git use an argument list (never a shell), disable
+colour and terminal prompts, and on Windows start git without a console window. If git is
+not installed the error is `git was not found. Install git and make sure it is on PATH.`
+Otherwise a failing git command returns its stderr, trimmed.
+
+| Command | Arguments | Returns | Errors |
+|---|---|---|---|
+| `repo_open` | `path` | Top level of the repository containing `path`, in native form (`C:\src\app`) | `Not a git repository: <path>` |
+| `git_log` | `repoPath` | Raw `git log` text in the [log format](#log-format); `""` for a repository with no commits | git's stderr |
+| `git_remotes` | `repoPath` | Remote names, sorted: `["origin", "upstream"]` | git's stderr |
+| `commit_details` | `repoPath`, `hash` | `CommitDetails`, see below | `Invalid commit hash: <hash>`, git's stderr |
+| `scan_repos` | `root` | Absolute paths of repositories found, sorted, native form | `Not a folder: <root>` |
+| `load_state` | none | Contents of `state.json` in the app config folder; `""` if missing | `Could not read saved state: ...` |
+| `save_state` | `state` | nothing | `State is not valid JSON: ...`, `Could not save state: ...` |
+
+```
+CommitDetails = { hash, message, committer, committerEmail, commitTimestamp: number, files: ChangedFile[] }
+ChangedFile   = { status, path }
+```
+
+- `commit_details` accepts 4 to 64 hex characters and returns the full hash. `message` is
+  the full message with the trailing newline removed. `commitTimestamp` is committer time in
+  unix seconds.
+- `files` comes from `git diff-tree --name-status -M -z`. A merge is compared with its
+  first parent, a root commit with the empty tree. `status` is git's letter (`A`, `M`, `D`,
+  `T`) or a letter and score for renames and copies (`R100`); their `path` is
+  `old -> new`. Paths are not quoted or escaped.
+- `scan_repos` checks `root`, its children and its grandchildren. A directory is a
+  repository if it holds a `.git` folder or file; the scan does not look inside a
+  repository once found. Hidden folders, `node_modules`, `target` and symbolic links are
+  skipped. It reads the file system only and does not run git.
+- `save_state` writes to a temporary file and renames it over `state.json`, so a crash never
+  leaves a half-written file. The config folder is created if needed.
+- The log format string is defined once in Rust and once in `src/parser.js`; a Rust test
+  fails if they differ.
 
 ## Design decisions
 
