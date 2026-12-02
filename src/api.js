@@ -73,3 +73,15 @@ export async function pickFolder(title) {
   const picked = await call("plugin:dialog|open", { options: { directory: true, multiple: false, title } });
   return typeof picked === "string" ? picked : null;
 }
+
+// Returns the app version, or "" in the browser mock.
+export async function appVersion() {
+  if (usingMock()) return "";
+  return call("plugin:app|version");
+}
+
+// Sets the native window theme ("light", "dark", or null to follow the system). Does nothing in the mock.
+export async function setWindowTheme(theme) {
+  if (usingMock()) return;
+  await call("plugin:window|set_theme", { label: "main", value: theme });
+}

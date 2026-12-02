@@ -24,3 +24,5 @@ All notable changes are listed here. Format follows
   others.
 - Native folder picker for "Open folder…" and "Add scan folder…", and an Open item for a
   full path typed into the switcher search.
+- Settings popover in the top bar: theme (system, light or dark), relative or absolute dates,
+  scan folder management and the app version.

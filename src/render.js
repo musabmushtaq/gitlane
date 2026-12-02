@@ -120,6 +120,11 @@ export function absoluteTime(ts) {
   });
 }
 
+// Returns a short local date for a unix time, for the date column.
+export function shortDate(ts) {
+  return new Date(ts * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
 // Returns the first seven characters of a hash.
 export function shortHash(hash) {
   return String(hash ?? "").slice(0, 7);
