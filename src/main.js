@@ -4,7 +4,7 @@ import * as api from "./api.js";
 import { parseLog } from "./parser.js";
 import { computeLayout } from "./layout.js";
 import {
-  ROW_HEIGHT, absoluteTime, lanesWidth, matchesFilter, refPills, relativeTime, rowSvg, trackCss, visibleRange,
+  ROW_HEIGHT, absoluteTime, laneColumnWidth, matchesFilter, refPills, relativeTime, rowSvg, trackCss, visibleRange,
 } from "./render.js";
 import {
   addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, repoName,
@@ -185,7 +185,7 @@ async function loadHistory(token, { keep }) {
   }
   statusBox.hidden = true;
   graph.hidden = false;
-  graph.style.setProperty("--lanes-width", `${lanesWidth(app.laneCount)}px`);
+  sizeLanes();
   const kept = selectedHash ? app.byHash.get(selectedHash) : undefined;
   app.selected = kept ?? 0;
   applyFilter({ resetScroll: !keep });
@@ -293,6 +293,11 @@ function renderRows() {
     fragment.append(el);
   }
   spacer.append(fragment);
+}
+
+// Sets the lane column width for the current lane count and graph width.
+function sizeLanes() {
+  graph.style.setProperty("--lanes-width", `${laneColumnWidth(app.laneCount, graph.clientWidth)}px`);
 }
 
 // Schedules a redraw for the next animation frame.
@@ -423,7 +428,7 @@ async function start() {
   if (api.usingMock()) filterInput.placeholder = "Filter commits (mock data)";
   document.addEventListener("keydown", onKeyDown);
   graph.addEventListener("scroll", scheduleRender, { passive: true });
-  new ResizeObserver(scheduleRender).observe(graph);
+  new ResizeObserver(() => { sizeLanes(); scheduleRender(); }).observe(graph);
   spacer.addEventListener("click", (e) => {
     const row = e.target.closest(".row");
     if (!row) return;

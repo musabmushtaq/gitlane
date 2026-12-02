@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  escapeHtml, lanePath, lanesWidth, rowSvg, trackCss, sortRefs, refPills, relativeTime, matchesFilter,
+  escapeHtml, lanePath, lanesWidth, laneColumnWidth, rowSvg, trackCss, sortRefs, refPills, relativeTime, matchesFilter,
   visibleRange, shortHash, statusLetter,
 } from "../src/render.js";
 import { normalizeState, addRecent, removeRecent, addScanFolder, repoName, looksLikePath, MAX_RECENT } from "../src/repos.js";
@@ -181,4 +181,12 @@ test("the mock log parses into a history with merges, tags and a current branch"
 test("looksLikePath accepts absolute drive, UNC and POSIX paths only", () => {
   for (const p of ["C:\\src\\gitlane", "d:/work", "\\\\server\\share", "/home/me/repo", "  C:\\x"]) assert.ok(looksLikePath(p), p);
   for (const p of ["gitlane", "src\\gitlane", "C:", "", null]) assert.ok(!looksLikePath(p), String(p));
+});
+
+test("laneColumnWidth shows every lane when it fits and caps wide histories at 40% of the width", () => {
+  assert.equal(laneColumnWidth(3, 1000), lanesWidth(3));
+  assert.equal(laneColumnWidth(40, 600), 240);
+  assert.equal(laneColumnWidth(40, 2000), lanesWidth(40), "still capped at the most lanes shown");
+  assert.equal(laneColumnWidth(40, 100), lanesWidth(6), "never fewer than six lanes");
+  assert.equal(laneColumnWidth(2, 0), lanesWidth(2));
 });
