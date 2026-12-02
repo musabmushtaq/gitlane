@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  escapeHtml, lanePath, lanesWidth, rowSvg, sortRefs, refPills, relativeTime, matchesFilter,
+  escapeHtml, lanePath, lanesWidth, rowSvg, trackCss, sortRefs, refPills, relativeTime, matchesFilter,
   visibleRange, shortHash, statusLetter,
 } from "../src/render.js";
 import { normalizeState, addRecent, removeRecent, addScanFolder, repoName, MAX_RECENT } from "../src/repos.js";
@@ -24,18 +24,28 @@ test("lanePath keeps coordinates short for odd sizes", () => {
 });
 
 test("rowSvg draws every line and a node, hollow for merges", () => {
-  const row = { hash: "a", lane: 1, color: 3, lines: [
-    { from: 1, to: 1, half: "top", color: 3 },
-    { from: 1, to: 0, half: "bottom", color: 9 },
+  const row = { hash: "a", lane: 1, color: 3, track: 4, lines: [
+    { from: 1, to: 1, half: "top", color: 3, track: 4 },
+    { from: 1, to: 0, half: "bottom", color: 9, track: 2 },
   ] };
   const svg = rowSvg(row, 2, { merge: true });
   assert.equal((svg.match(/<path /g) ?? []).length, 2);
-  assert.match(svg, /class="ln c3" d="M21 0 L21 14"/);
+  assert.match(svg, /class="ln c3" data-t="4" d="M21 0 L21 14"/);
+  assert.match(svg, /class="ln c1" data-t="2"/);
   assert.match(svg, /class="ln c1"/, "colors are masked into the 8-color palette");
-  assert.match(svg, /<circle class="node merge c3" cx="21" cy="14" r="4"\/>/);
+  assert.match(svg, /<circle class="node merge c3" data-t="4" cx="21" cy="14" r="4"\/>/);
   assert.match(svg, new RegExp(`width="${lanesWidth(2)}"`));
   assert.doesNotMatch(rowSvg(row, 2), /merge/);
   assert.match(rowSvg(row, 2, { head: true }), /class="halo c3"/);
+});
+
+test("rowSvg and trackCss only ever write whole numbers as track ids", () => {
+  const row = { lane: 0, color: 0, track: '1"><script>', lines: [{ from: 0, to: 0, half: "top", color: 0, track: -3 }] };
+  const svg = rowSvg(row, 1);
+  assert.doesNotMatch(svg, /script/);
+  assert.match(svg, /data-t="0"/);
+  assert.equal(trackCss(7), '.graph.tracing .lanes [data-t="7"]{opacity:1}.graph.tracing .lanes .ln[data-t="7"]{stroke-width:2.5}');
+  assert.match(trackCss("x}body{"), /data-t="0"/);
 });
 
 test("escapeHtml escapes markup and quotes", () => {

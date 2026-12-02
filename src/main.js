@@ -4,7 +4,7 @@ import * as api from "./api.js";
 import { parseLog } from "./parser.js";
 import { computeLayout } from "./layout.js";
 import {
-  ROW_HEIGHT, absoluteTime, lanesWidth, matchesFilter, refPills, relativeTime, rowSvg, visibleRange,
+  ROW_HEIGHT, absoluteTime, lanesWidth, matchesFilter, refPills, relativeTime, rowSvg, trackCss, visibleRange,
 } from "./render.js";
 import {
   addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, repoName,
@@ -36,6 +36,8 @@ const app = {
 
 const rendered = new Map();
 let frame = 0;
+let traced = -1;
+const traceStyle = document.head.appendChild(document.createElement("style"));
 
 const switcher = createSwitcher({
   button: $("repo-button"),
@@ -167,6 +169,7 @@ async function loadHistory(token, { keep }) {
     showError("Could not read the history", err);
     return;
   }
+  trace(-1);
   app.commits = commits;
   app.rows = layout.rows;
   app.laneCount = layout.laneCount;
@@ -296,6 +299,15 @@ function scheduleRender() {
   if (!frame) frame = requestAnimationFrame(renderRows);
 }
 
+// Highlights the track of a commit's lane and dims the others; a negative index clears it.
+function trace(index) {
+  const track = index >= 0 ? app.rows[index]?.track ?? -1 : -1;
+  if (track === traced) return;
+  traced = track;
+  traceStyle.textContent = track >= 0 ? trackCss(track) : "";
+  graph.classList.toggle("tracing", track >= 0);
+}
+
 // Selects a commit by index, scrolls it into view and updates the open details panel.
 function select(index, { scroll = true, reveal = true } = {}) {
   if (index < 0 || index >= app.commits.length) return;
@@ -417,6 +429,11 @@ async function start() {
     select(Number(row.dataset.index), { scroll: true, reveal: false });
     openDetails();
   });
+  spacer.addEventListener("pointerover", (e) => {
+    const row = e.target.closest(".row");
+    if (row) trace(Number(row.dataset.index));
+  });
+  graph.addEventListener("pointerleave", () => trace(-1));
   filterInput.addEventListener("input", () => {
     applyFilter();
     if (app.selected >= 0) select(app.selected, { reveal: false });
