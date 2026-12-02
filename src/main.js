@@ -198,6 +198,7 @@ async function loadHistory(token, { keep }) {
     showError("Could not read the history", err);
     return;
   }
+  const wasTracing = traced >= 0;
   trace(-1);
   app.commits = commits;
   app.rows = layout.rows;
@@ -218,7 +219,7 @@ async function loadHistory(token, { keep }) {
   app.selected = kept ?? 0;
   applyFilter({ resetScroll: !keep });
   graph.scrollTop = scrollTop;
-  select(app.selected, { scroll: !keep, reveal: false });
+  select(app.selected, { scroll: !keep, reveal: false, highlight: keep && wasTracing && kept !== undefined });
   if (details.isOpen()) {
     details.reset();
     details.show(app.commits[app.selected]);
@@ -333,7 +334,7 @@ function scheduleRender() {
   if (!frame) frame = requestAnimationFrame(renderRows);
 }
 
-// Highlights the track of a commit's lane and dims the others; a negative index clears it.
+// Highlights the track of the chosen commit's lane and dims the others; a negative index clears it.
 function trace(index) {
   const track = index >= 0 ? app.rows[index]?.track ?? -1 : -1;
   if (track === traced) return;
@@ -343,8 +344,10 @@ function trace(index) {
 }
 
 // Selects a commit by index, scrolls it into view and updates the open details panel.
-function select(index, { scroll = true, reveal = true } = {}) {
+// `highlight` brings the commit's lane forward; it is set when the user picks the commit.
+function select(index, { scroll = true, reveal = true, highlight = false } = {}) {
   if (index < 0 || index >= app.commits.length) return;
+  if (highlight) trace(index);
   const previous = app.selected;
   app.selected = index;
   for (const el of rendered.values()) {
@@ -377,7 +380,7 @@ function moveSelection(step) {
   const pos = app.positions[app.selected];
   const from = pos >= 0 ? pos : 0;
   const next = Math.max(0, Math.min(app.view.length - 1, from + step));
-  select(app.view[next]);
+  select(app.view[next], { highlight: true });
 }
 
 // Selects a commit by hash, clearing the filter when it hides that commit.
@@ -388,7 +391,7 @@ function selectHash(hash) {
     filterInput.value = "";
     applyFilter({ resetScroll: false });
   }
-  select(index);
+  select(index, { highlight: true });
 }
 
 // Opens the details panel for the selected commit.
@@ -432,6 +435,7 @@ function onKeyDown(e) {
   const inFilter = e.target === filterInput;
   if (key === "Escape") {
     if (details.isOpen()) { e.preventDefault(); details.close(); }
+    else if (traced >= 0 && !inFilter) { e.preventDefault(); trace(-1); }
     else if (inFilter) {
       e.preventDefault();
       if (filterInput.value) { filterInput.value = ""; applyFilter({ resetScroll: false }); select(app.selected); }
@@ -467,14 +471,9 @@ async function start() {
   spacer.addEventListener("click", (e) => {
     const row = e.target.closest(".row");
     if (!row) return;
-    select(Number(row.dataset.index), { scroll: true, reveal: false });
+    select(Number(row.dataset.index), { scroll: true, reveal: false, highlight: true });
     openDetails();
   });
-  spacer.addEventListener("pointerover", (e) => {
-    const row = e.target.closest(".row");
-    if (row) trace(Number(row.dataset.index));
-  });
-  graph.addEventListener("pointerleave", () => trace(-1));
   filterInput.addEventListener("input", () => {
     applyFilter();
     if (app.selected >= 0) select(app.selected, { reveal: false });
