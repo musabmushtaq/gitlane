@@ -1,10 +1,27 @@
 // Repository list state (recent repositories, scan folders) and the switcher dropdown in the top bar.
 
 export const MAX_RECENT = 10;
+export const THEMES = ["system", "light", "dark"];
+export const DATE_STYLES = ["relative", "absolute"];
+
+// Returns the default settings.
+export function defaultSettings() {
+  return { theme: "system", dates: "relative" };
+}
 
 // Returns a fresh app state.
 export function emptyState() {
-  return { version: 1, recent: [], scanFolders: [], lastRepo: null };
+  return { version: 1, recent: [], scanFolders: [], lastRepo: null, settings: defaultSettings() };
+}
+
+// Returns valid settings from saved data, using the default for anything missing or unknown.
+function normalizeSettings(raw) {
+  const settings = defaultSettings();
+  if (raw && typeof raw === "object") {
+    if (THEMES.includes(raw.theme)) settings.theme = raw.theme;
+    if (DATE_STYLES.includes(raw.dates)) settings.dates = raw.dates;
+  }
+  return settings;
 }
 
 // Returns a comparison key for a path: no trailing separator, case-insensitive.
@@ -32,7 +49,20 @@ export function normalizeState(text) {
     : [];
   const scanFolders = Array.isArray(raw.scanFolders) ? raw.scanFolders.filter((p) => typeof p === "string" && p) : [];
   const lastRepo = typeof raw.lastRepo === "string" && raw.lastRepo ? raw.lastRepo : null;
-  return { version: 1, recent, scanFolders, lastRepo };
+  return { version: 1, recent, scanFolders, lastRepo, settings: normalizeSettings(raw.settings) };
+}
+
+// Returns the state with one setting changed; unknown keys or values leave it unchanged.
+export function setSetting(state, key, value) {
+  const next = normalizeSettings({ ...state.settings, [key]: value });
+  if (next[key] !== value) return state;
+  return { ...state, settings: next };
+}
+
+// Returns the state without a scan folder.
+export function removeScanFolder(state, path) {
+  const key = pathKey(path);
+  return { ...state, scanFolders: state.scanFolders.filter((p) => pathKey(p) !== key) };
 }
 
 // Returns the state with a repository moved to the top of the recent list and set as the last one opened.

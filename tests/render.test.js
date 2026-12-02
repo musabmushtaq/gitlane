@@ -5,7 +5,9 @@ import {
   escapeHtml, lanePath, lanesWidth, laneColumnWidth, rowSvg, trackCss, sortRefs, refPills, relativeTime, matchesFilter,
   visibleRange, shortHash, statusLetter,
 } from "../src/render.js";
-import { normalizeState, addRecent, removeRecent, addScanFolder, repoName, looksLikePath, MAX_RECENT } from "../src/repos.js";
+import {
+  normalizeState, addRecent, removeRecent, addScanFolder, removeScanFolder, setSetting, repoName, looksLikePath, MAX_RECENT,
+} from "../src/repos.js";
 import { buildLog } from "../src/mock.js";
 import { parseLog } from "../src/parser.js";
 
@@ -124,7 +126,7 @@ test("shortHash and statusLetter", () => {
 });
 
 test("normalizeState starts fresh on empty or bad input", () => {
-  const fresh = { version: 1, recent: [], scanFolders: [], lastRepo: null };
+  const fresh = { version: 1, recent: [], scanFolders: [], lastRepo: null, settings: { theme: "system", dates: "relative" } };
   assert.deepEqual(normalizeState(""), fresh);
   assert.deepEqual(normalizeState("{oops"), fresh);
   assert.deepEqual(normalizeState("null"), fresh);
@@ -189,4 +191,20 @@ test("laneColumnWidth shows every lane when it fits and caps wide histories at 4
   assert.equal(laneColumnWidth(40, 2000), lanesWidth(40), "still capped at the most lanes shown");
   assert.equal(laneColumnWidth(40, 100), lanesWidth(6), "never fewer than six lanes");
   assert.equal(laneColumnWidth(2, 0), lanesWidth(2));
+});
+
+test("settings keep known values, fall back to defaults and survive a save and load", () => {
+  const base = normalizeState("");
+  const dark = setSetting(base, "theme", "dark");
+  assert.equal(dark.settings.theme, "dark");
+  assert.equal(setSetting(dark, "theme", "neon"), dark, "unknown value is ignored");
+  assert.equal(setSetting(dark, "font", "big"), dark, "unknown key is ignored");
+  const dated = setSetting(dark, "dates", "absolute");
+  assert.deepEqual(normalizeState(JSON.stringify(dated)).settings, { theme: "dark", dates: "absolute" });
+  assert.deepEqual(normalizeState('{"version":1,"settings":{"theme":7,"dates":"absolute"}}').settings, { theme: "system", dates: "absolute" });
+});
+
+test("removeScanFolder drops a folder regardless of case or trailing separator", () => {
+  const s = addScanFolder(addScanFolder(normalizeState(""), "C:\\src"), "D:\\work");
+  assert.deepEqual(removeScanFolder(s, "c:\\SRC\\").scanFolders, ["D:\\work"]);
 });

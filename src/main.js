@@ -4,11 +4,13 @@ import * as api from "./api.js";
 import { parseLog } from "./parser.js";
 import { computeLayout } from "./layout.js";
 import {
-  ROW_HEIGHT, absoluteTime, laneColumnWidth, matchesFilter, refPills, relativeTime, rowSvg, trackCss, visibleRange,
+  ROW_HEIGHT, absoluteTime, laneColumnWidth, matchesFilter, refPills, relativeTime, rowSvg, shortDate, trackCss, visibleRange,
 } from "./render.js";
 import {
-  addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, repoName,
+  addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, removeScanFolder,
+  repoName, setSetting,
 } from "./repos.js";
+import { createSettings } from "./settings.js";
 import { createDetails } from "./details.js";
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +52,22 @@ const switcher = createSwitcher({
   onAddScanFolder: (path) => updateState(addScanFolder(app.state, path)),
 });
 
+const settings = createSettings({
+  button: $("settings-button"),
+  menu: $("settings-menu"),
+  getState: () => app.state,
+  onSetting: (key, value) => {
+    updateState(setSetting(app.state, key, value));
+    applySettings();
+  },
+  onAddScanFolder: async () => {
+    const path = await api.pickFolder("Add a folder to scan for repositories").catch(() => null);
+    if (path) updateState(addScanFolder(app.state, path));
+  },
+  onRemoveScanFolder: (path) => updateState(removeScanFolder(app.state, path)),
+  getVersion: () => api.appVersion(),
+});
+
 const details = createDetails({
   panel: $("details"),
   load: (hash) => api.commitDetails(app.repo, hash),
@@ -61,6 +79,16 @@ const details = createDetails({
 function updateState(next) {
   app.state = next;
   api.saveState(JSON.stringify(next)).catch((err) => console.warn("Could not save state:", api.errorText(err)));
+}
+
+// Applies the theme and date settings to the page, the window and the drawn rows.
+function applySettings() {
+  const { theme } = app.state.settings;
+  if (theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  api.setWindowTheme(theme === "system" ? null : theme).catch((err) => console.warn("Could not set the window theme:", api.errorText(err)));
+  clearRows();
+  renderRows();
 }
 
 // Shows a message in place of the graph: the empty, loading and error states.
@@ -267,7 +295,7 @@ function buildRow(pos) {
 
   const date = document.createElement("span");
   date.className = "cell-date";
-  date.textContent = relativeTime(commit.timestamp, app.now);
+  date.textContent = app.state.settings.dates === "absolute" ? shortDate(commit.timestamp) : relativeTime(commit.timestamp, app.now);
   date.title = absoluteTime(commit.timestamp);
 
   row.append(lanes, message, author, date);
@@ -388,10 +416,17 @@ function onKeyDown(e) {
     refresh();
     return;
   }
+  if (ctrl && !e.altKey && !e.shiftKey && key === ",") {
+    e.preventDefault();
+    if (switcher.isOpen()) switcher.close({ restoreFocus: false });
+    settings.isOpen() ? settings.close() : settings.open();
+    return;
+  }
   if (switcher.isOpen()) {
     if (key === "Escape") { e.preventDefault(); switcher.close(); }
     return;
   }
+  if (settings.isOpen()) return;
   if (ctrl || e.altKey) return;
   const typing = isTyping(e.target);
   const inFilter = e.target === filterInput;
@@ -448,6 +483,7 @@ async function start() {
 
   const text = await api.loadState().catch(() => "");
   app.state = normalizeState(text);
+  applySettings();
   if (app.state.lastRepo) openRepo(app.state.lastRepo);
   else showNoRepo();
 }
