@@ -3,9 +3,15 @@
 A small, fast git graph viewer for the desktop, inspired by the VS Code extension
 [Git Graph](https://github.com/mhutchie/vscode-git-graph).
 
-> **Status:** early development (pre-0.1). A first working build shows the commit graph,
-> ref labels and commit details for any local repository. There is no installer yet. See
-> the [roadmap](docs/roadmap.md).
+> **Status:** v0.1.0 is being released. It shows the commit graph, ref labels and commit
+> details for any local repository. See the [roadmap](docs/roadmap.md).
+
+## Install
+
+Download the installer for Windows from the
+[releases page](https://github.com/musabmushtaq/gitlane/releases): the `.exe` (NSIS) for a
+per-user install, or the `.msi`. gitlane needs [Git](https://git-scm.com) on the `PATH`.
+The installer sets up the WebView2 runtime if it is missing.
 
 ## Goals
 
