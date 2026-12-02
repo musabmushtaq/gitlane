@@ -10,7 +10,8 @@ The milestones that build it are in the [roadmap](roadmap.md).
   graph gets the full width.
 - **Calm and readable.** Thin lines, soft colors, generous spacing, no heavy boxes.
 - **Fast to use from the keyboard.** Every common action has a shortcut.
-- **Light and dark.** Both follow the operating system setting.
+- **Light and dark.** They follow the operating system setting unless one is picked in
+  settings.
 
 ## Layout
 
@@ -25,8 +26,10 @@ The milestones that build it are in the [roadmap](roadmap.md).
 └──────────────────────────────────────────────┴───────────┘
 ```
 
-- **Top bar.** The repository switcher on the left, a filter field in the middle, and a
-  settings button on the right.
+- **Top bar.** The repository switcher on the left, a filter field in the middle, and the
+  refresh and settings buttons on the right.
+- **Settings.** A small popover: theme (system, light, dark), date style (relative or a
+  date), the list of scan folders with add and remove, and the app version.
 - **Graph.** One row per commit with the lanes on the left, then the message, ref labels,
   author and date. It takes the full width.
 - **Details panel.** Slides in from the right when a commit is selected and closes with
@@ -51,9 +54,9 @@ Selecting a repository loads its graph. The last repository opened is restored o
 - Repositories that no longer exist are dropped from the list the next time it is shown.
 - The list of recent repositories and scan folders is stored as a small JSON file in the
   application's config folder. No database and no extra plugin are needed for that.
-- The folder picker for **Open folder…** needs a native dialog. The first-party Tauri
-  dialog plugin does this. It is a proposed dependency and is not added until it is
-  approved. Without it, a path can be pasted into a text field.
+- **Open folder…** and **Add scan folder…** use the native folder picker from the
+  first-party Tauri dialog plugin. A full path typed or pasted into the search field also
+  shows an **Open** item for that path.
 
 ## Look
 
@@ -65,8 +68,9 @@ Selecting a repository loads its graph. The last repository opened is restored o
 - **Depth.** Thin 1 px borders and light dividers instead of shadows and boxes.
 - **Motion.** Short, subtle transitions for the details panel and the dropdown. Respect the
   reduced-motion setting.
-- **Themes.** All colors are CSS variables, with a light and a dark set selected by the
-  operating system preference.
+- **Themes.** All colors are CSS variables, with a light and a dark set. The operating
+  system preference picks one unless the theme is set in settings, which also sets the
+  window title bar.
 
 ## Keyboard
 
@@ -78,6 +82,7 @@ Selecting a repository loads its graph. The last repository opened is restored o
 | `/` | Focus the filter |
 | `Ctrl+O` | Open the repository switcher |
 | `Ctrl+R` | Refresh |
+| `Ctrl+,` | Open settings |
 
 ## Accessibility
 

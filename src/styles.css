@@ -38,7 +38,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #1c1b19;
     --bg-raised: #23221f;
     --text: #ece9e4;
@@ -67,6 +67,41 @@
     --lane-6: #a39ae6;
     --lane-7: #d98791;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1c1b19;
+  --bg-raised: #23221f;
+  --text: #ece9e4;
+  --text-muted: #a8a196;
+  --border: #36332f;
+  --divider: #2a2825;
+  --hover: #272623;
+  --selected: #34312c;
+  --selected-edge: #e0895f;
+  --accent: #eb9a72;
+  --focus: #e0895f;
+  --pill-bg: #2b2926;
+  --pill-border: #45413b;
+  --pill-current-bg: #3d2a20;
+  --pill-current-border: #a8623f;
+  --pill-tag-bg: #35301f;
+  --pill-tag-border: #6e6033;
+  --danger: #f08c80;
+
+  --lane-0: #e08a63;
+  --lane-1: #6fb0cc;
+  --lane-2: #8fbf66;
+  --lane-3: #cc8fc4;
+  --lane-4: #d9ac4a;
+  --lane-5: #6cbfb2;
+  --lane-6: #a39ae6;
+  --lane-7: #d98791;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -147,6 +182,13 @@ kbd {
 .switcher {
   position: relative;
   min-width: 0;
+}
+
+.topbar-actions {
+  position: relative;
+  justify-self: end;
+  display: flex;
+  gap: 4px;
 }
 
 .repo-button {
@@ -548,6 +590,21 @@ kbd {
   opacity: 0.55;
 }
 
+.graph.tracing .lanes .ln,
+.graph.tracing .lanes .node,
+.graph.tracing .lanes .halo {
+  opacity: 0.25;
+  transition: opacity var(--speed) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph.tracing .lanes .ln,
+  .graph.tracing .lanes .node,
+  .graph.tracing .lanes .halo {
+    transition: none;
+  }
+}
+
 .graph.filtered .lanes {
   opacity: 0.35;
 }
@@ -578,18 +635,22 @@ kbd {
 }
 
 .subject {
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: min(12ch, 50%);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .refs {
-  flex: none;
+  flex: 0 4 auto;
+  min-width: 0;
   display: inline-flex;
   gap: 4px;
+  overflow: hidden;
 }
 
 .pill {
+  flex: none;
   display: inline-block;
   max-width: 220px;
   overflow: hidden;
@@ -806,4 +867,98 @@ kbd {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Settings popover */
+
+.settings-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 24px));
+  padding: 6px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  animation: drop-in var(--speed) ease-out;
+}
+
+.settings-group {
+  padding-bottom: 6px;
+}
+
+.settings-group .menu-heading {
+  padding-left: 0;
+}
+
+.segmented {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.segment {
+  flex: 1;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment[aria-checked="true"] {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.settings-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 0;
+}
+
+.settings-folder .menu-item-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-remove {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.folder-remove:hover {
+  background: var(--hover);
+  color: var(--danger);
+}
+
+.add-folder {
+  margin-top: 6px;
+  width: 100%;
+}
+
+.settings-version {
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+  font-size: 12px;
+  color: var(--text-muted);
 }

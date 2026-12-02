@@ -60,13 +60,14 @@ function colorPicker(size) {
   };
 }
 
-// Computes the lane, color and line segments of every commit. See docs/graph-layout.md.
+// Computes the lane, color, track and line segments of every commit. See docs/graph-layout.md.
 export function computeLayout(commits, options = {}) {
   const list = Array.isArray(commits) ? commits : [];
   const pickColor = colorPicker(paletteSize(options.colors));
   const rows = new Array(list.length);
   const lanes = [];
   let maxLane = -1;
+  let nextTrack = 0;
 
   for (let i = 0; i < list.length; i += 1) {
     const hash = list[i].hash;
@@ -75,21 +76,24 @@ export function computeLayout(commits, options = {}) {
 
     let node = findLane(lanes, hash);
     let color;
+    let track;
     if (node >= 0) {
       color = lanes[node].color;
+      track = lanes[node].track;
     } else {
       node = freeSlot(lanes);
       color = pickColor(lanes, node, -1);
+      track = nextTrack++;
     }
 
     for (let k = 0; k < lanes.length; k += 1) {
       const lane = lanes[k];
       if (lane === null) continue;
       if (lane.hash === hash) {
-        lines.push({ from: k, to: node, half: "top", color: lane.color });
+        lines.push({ from: k, to: node, half: "top", color: lane.color, track: lane.track });
         lanes[k] = null;
       } else {
-        lines.push({ from: k, to: k, half: "top", color: lane.color });
+        lines.push({ from: k, to: k, half: "top", color: lane.color, track: lane.track });
       }
     }
 
@@ -97,14 +101,14 @@ export function computeLayout(commits, options = {}) {
     const opened = [];
     if (parents.length > 0) {
       while (lanes.length <= node) lanes.push(null);
-      lanes[node] = { hash: parents[0], color };
+      lanes[node] = { hash: parents[0], color, track };
       for (let p = 1; p < parents.length; p += 1) {
         let k = findLane(lanes, parents[p]);
         if (k < 0) {
           k = freeSlot(lanes);
           const laneColor = pickColor(lanes, k, color);
           if (k === lanes.length) lanes.push(null);
-          lanes[k] = { hash: parents[p], color: laneColor };
+          lanes[k] = { hash: parents[p], color: laneColor, track: nextTrack++ };
           opened.push(k);
         }
         targets.push(k);
@@ -114,17 +118,17 @@ export function computeLayout(commits, options = {}) {
     for (let k = 0; k < lanes.length; k += 1) {
       const lane = lanes[k];
       if (lane === null || opened.includes(k)) continue;
-      lines.push({ from: k, to: k, half: "bottom", color: lane.color });
+      lines.push({ from: k, to: k, half: "bottom", color: lane.color, track: lane.track });
     }
     for (const k of targets) {
-      lines.push({ from: node, to: k, half: "bottom", color: lanes[k].color });
+      lines.push({ from: node, to: k, half: "bottom", color: lanes[k].color, track: lanes[k].track });
     }
 
     if (node > maxLane) maxLane = node;
     if (lanes.length - 1 > maxLane) maxLane = lanes.length - 1;
     while (lanes.length > 0 && lanes[lanes.length - 1] === null) lanes.pop();
 
-    rows[i] = { hash, lane: node, color, lines };
+    rows[i] = { hash, lane: node, color, track, lines };
   }
 
   return { rows, laneCount: maxLane + 1 };

@@ -16,13 +16,14 @@ const c = (hash, ...parents) => ({ hash, parents });
 const tops = (row) => row.lines.filter((s) => s.half === "top");
 const bottoms = (row) => row.lines.filter((s) => s.half === "bottom");
 
-// Returns a map of lane -> color for one side of a row boundary, failing if one lane has two colors.
+// Returns a map of lane -> "color/track" for one side of a row boundary, failing if one lane has two of either.
 function laneColors(segments, key, where) {
   const map = new Map();
   for (const s of segments) {
     const lane = s[key];
-    if (map.has(lane)) assert.equal(map.get(lane), s.color, `${where}: lane ${lane} has two colors`);
-    map.set(lane, s.color);
+    const id = `${s.color}/${s.track}`;
+    if (map.has(lane)) assert.equal(map.get(lane), id, `${where}: lane ${lane} has two colors or tracks`);
+    map.set(lane, id);
   }
   return map;
 }
@@ -87,7 +88,7 @@ function checkLayout(commits, layout, { colors = 8, edges = true } = {}) {
     }
     const below = laneColors(down, "to", where);
     const above = laneColors(up, "from", where);
-    assert.deepEqual([...below].sort((a, b) => a[0] - b[0]), [...above].sort((a, b) => a[0] - b[0]), `${where}: lanes and colors match`);
+    assert.deepEqual([...below].sort((a, b) => a[0] - b[0]), [...above].sort((a, b) => a[0] - b[0]), `${where}: lanes, colors and tracks match`);
   }
 
   rows.forEach((row, i) => {
@@ -97,8 +98,12 @@ function checkLayout(commits, layout, { colors = 8, edges = true } = {}) {
         const next = bottoms(row).filter((b) => b.from === s.from && b.to === s.from);
         assert.equal(next.length, 1, `${where}: lane ${s.from} passes through`);
         assert.equal(next[0].color, s.color, `${where}: lane ${s.from} keeps its color`);
+        assert.equal(next[0].track, s.track, `${where}: lane ${s.from} keeps its track`);
       }
-      if (s.from === row.lane) assert.equal(s.color, row.color, `${where}: node takes the color of its lane`);
+      if (s.from === row.lane) {
+        assert.equal(s.color, row.color, `${where}: node takes the color of its lane`);
+        if (s.to === row.lane) assert.equal(s.track, row.track, `${where}: node takes the track of its lane`);
+      }
     }
   });
 
@@ -113,6 +118,7 @@ function checkLayout(commits, layout, { colors = 8, edges = true } = {}) {
     const first = leaving.find((s) => s.to === row.lane);
     assert.ok(first, `${where}: first parent continues straight down`);
     assert.equal(first.color, row.color, `${where}: first parent line keeps the node color`);
+    assert.equal(first.track, row.track, `${where}: first parent line keeps the node track`);
     const expect = (p) => (rowOf.has(p) ? rowOf.get(p) : rows.length);
     assert.equal(follow(rows, i, first.to, first.color, where), expect(parents[0]), `${where}: first parent reached`);
     const reached = leaving.map((s) => follow(rows, i, s.to, s.color, where)).sort((a, b) => a - b);
@@ -194,6 +200,11 @@ test("a branch and merge forks into a second lane and converges back", () => {
   assert.deepEqual(shape(layout.rows[0]), ["b0>0", "b0>1"]);
   assert.deepEqual(shape(layout.rows[4]), ["b0>0", "t0>0", "t1>0"]);
   assert.notEqual(layout.rows[2].color, layout.rows[1].color, "the branch has its own color");
+  const tracks = layout.rows.map((r) => r.track);
+  assert.deepEqual(tracks, [tracks[0], tracks[0], tracks[2], tracks[2], tracks[0], tracks[0]], "main and branch each keep one track");
+  assert.notEqual(tracks[2], tracks[0], "the branch is its own track");
+  assert.equal(layout.rows[0].lines.find((s) => s.to === 1).track, tracks[2], "the merge line belongs to the branch");
+  assert.equal(layout.rows[4].lines.find((s) => s.from === 1).track, tracks[2], "the fork line belongs to the branch");
 });
 
 test("an octopus merge opens one lane per extra parent", () => {

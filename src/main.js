@@ -4,11 +4,13 @@ import * as api from "./api.js";
 import { parseLog } from "./parser.js";
 import { computeLayout } from "./layout.js";
 import {
-  ROW_HEIGHT, absoluteTime, lanesWidth, matchesFilter, refPills, relativeTime, rowSvg, visibleRange,
+  ROW_HEIGHT, absoluteTime, laneColumnWidth, matchesFilter, refPills, relativeTime, rowSvg, shortDate, trackCss, visibleRange,
 } from "./render.js";
 import {
-  addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, repoName,
+  addRecent, addScanFolder, createSwitcher, emptyState, normalizeState, pathKey, removeRecent, removeScanFolder,
+  repoName, setSetting,
 } from "./repos.js";
+import { createSettings } from "./settings.js";
 import { createDetails } from "./details.js";
 
 const $ = (id) => document.getElementById(id);
@@ -36,15 +38,34 @@ const app = {
 
 const rendered = new Map();
 let frame = 0;
+let traced = -1;
+const traceStyle = document.head.appendChild(document.createElement("style"));
 
 const switcher = createSwitcher({
   button: $("repo-button"),
   menu: $("repo-menu"),
   getState: () => app.state,
   scan: (root) => api.scanRepos(root),
+  pickFolder: (title) => api.pickFolder(title),
   onOpen: (path) => openRepo(path),
   onRemoveRecent: (path) => updateState(removeRecent(app.state, path)),
   onAddScanFolder: (path) => updateState(addScanFolder(app.state, path)),
+});
+
+const settings = createSettings({
+  button: $("settings-button"),
+  menu: $("settings-menu"),
+  getState: () => app.state,
+  onSetting: (key, value) => {
+    updateState(setSetting(app.state, key, value));
+    applySettings();
+  },
+  onAddScanFolder: async () => {
+    const path = await api.pickFolder("Add a folder to scan for repositories").catch(() => null);
+    if (path) updateState(addScanFolder(app.state, path));
+  },
+  onRemoveScanFolder: (path) => updateState(removeScanFolder(app.state, path)),
+  getVersion: () => api.appVersion(),
 });
 
 const details = createDetails({
@@ -58,6 +79,16 @@ const details = createDetails({
 function updateState(next) {
   app.state = next;
   api.saveState(JSON.stringify(next)).catch((err) => console.warn("Could not save state:", api.errorText(err)));
+}
+
+// Applies the theme and date settings to the page, the window and the drawn rows.
+function applySettings() {
+  const { theme } = app.state.settings;
+  if (theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  api.setWindowTheme(theme === "system" ? null : theme).catch((err) => console.warn("Could not set the window theme:", api.errorText(err)));
+  clearRows();
+  renderRows();
 }
 
 // Shows a message in place of the graph: the empty, loading and error states.
@@ -167,6 +198,7 @@ async function loadHistory(token, { keep }) {
     showError("Could not read the history", err);
     return;
   }
+  trace(-1);
   app.commits = commits;
   app.rows = layout.rows;
   app.laneCount = layout.laneCount;
@@ -181,7 +213,7 @@ async function loadHistory(token, { keep }) {
   }
   statusBox.hidden = true;
   graph.hidden = false;
-  graph.style.setProperty("--lanes-width", `${lanesWidth(app.laneCount)}px`);
+  sizeLanes();
   const kept = selectedHash ? app.byHash.get(selectedHash) : undefined;
   app.selected = kept ?? 0;
   applyFilter({ resetScroll: !keep });
@@ -263,7 +295,7 @@ function buildRow(pos) {
 
   const date = document.createElement("span");
   date.className = "cell-date";
-  date.textContent = relativeTime(commit.timestamp, app.now);
+  date.textContent = app.state.settings.dates === "absolute" ? shortDate(commit.timestamp) : relativeTime(commit.timestamp, app.now);
   date.title = absoluteTime(commit.timestamp);
 
   row.append(lanes, message, author, date);
@@ -291,9 +323,23 @@ function renderRows() {
   spacer.append(fragment);
 }
 
+// Sets the lane column width for the current lane count and graph width.
+function sizeLanes() {
+  graph.style.setProperty("--lanes-width", `${laneColumnWidth(app.laneCount, graph.clientWidth)}px`);
+}
+
 // Schedules a redraw for the next animation frame.
 function scheduleRender() {
   if (!frame) frame = requestAnimationFrame(renderRows);
+}
+
+// Highlights the track of a commit's lane and dims the others; a negative index clears it.
+function trace(index) {
+  const track = index >= 0 ? app.rows[index]?.track ?? -1 : -1;
+  if (track === traced) return;
+  traced = track;
+  traceStyle.textContent = track >= 0 ? trackCss(track) : "";
+  graph.classList.toggle("tracing", track >= 0);
 }
 
 // Selects a commit by index, scrolls it into view and updates the open details panel.
@@ -370,10 +416,17 @@ function onKeyDown(e) {
     refresh();
     return;
   }
+  if (ctrl && !e.altKey && !e.shiftKey && key === ",") {
+    e.preventDefault();
+    if (switcher.isOpen()) switcher.close({ restoreFocus: false });
+    settings.isOpen() ? settings.close() : settings.open();
+    return;
+  }
   if (switcher.isOpen()) {
     if (key === "Escape") { e.preventDefault(); switcher.close(); }
     return;
   }
+  if (settings.isOpen()) return;
   if (ctrl || e.altKey) return;
   const typing = isTyping(e.target);
   const inFilter = e.target === filterInput;
@@ -410,13 +463,18 @@ async function start() {
   if (api.usingMock()) filterInput.placeholder = "Filter commits (mock data)";
   document.addEventListener("keydown", onKeyDown);
   graph.addEventListener("scroll", scheduleRender, { passive: true });
-  new ResizeObserver(scheduleRender).observe(graph);
+  new ResizeObserver(() => { sizeLanes(); scheduleRender(); }).observe(graph);
   spacer.addEventListener("click", (e) => {
     const row = e.target.closest(".row");
     if (!row) return;
     select(Number(row.dataset.index), { scroll: true, reveal: false });
     openDetails();
   });
+  spacer.addEventListener("pointerover", (e) => {
+    const row = e.target.closest(".row");
+    if (row) trace(Number(row.dataset.index));
+  });
+  graph.addEventListener("pointerleave", () => trace(-1));
   filterInput.addEventListener("input", () => {
     applyFilter();
     if (app.selected >= 0) select(app.selected, { reveal: false });
@@ -425,6 +483,7 @@ async function start() {
 
   const text = await api.loadState().catch(() => "");
   app.state = normalizeState(text);
+  applySettings();
   if (app.state.lastRepo) openRepo(app.state.lastRepo);
   else showNoRepo();
 }

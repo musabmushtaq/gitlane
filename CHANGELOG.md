@@ -20,3 +20,9 @@ All notable changes are listed here. Format follows
 - App shell: top-bar repository switcher with recent and found repositories, commit filter,
   SVG graph with virtual scrolling, commit details panel, light and dark themes, and
   keyboard shortcuts.
+- Hovering a commit highlights its lane from where it starts to where it ends and dims the
+  others.
+- Native folder picker for "Open folder…" and "Add scan folder…", and an Open item for a
+  full path typed into the switcher search.
+- Settings popover in the top bar: theme (system, light or dark), relative or absolute dates,
+  scan folder management and the app version.

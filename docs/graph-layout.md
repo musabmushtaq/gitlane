@@ -20,12 +20,16 @@ of the list. Duplicate parent hashes on one commit are drawn once.
 Output: `rows[i]` belongs to `commits[i]`:
 
 ```
-Row     = { hash, lane, color, lines: Segment[] }
-Segment = { from, to, half: 'top' | 'bottom', color }
+Row     = { hash, lane, color, track, lines: Segment[] }
+Segment = { from, to, half: 'top' | 'bottom', color, track }
 ```
 
 - `lane`: the column of the commit's node, 0 being the leftmost.
 - `color`: the color index of the node, which is the color of the lane it sits in.
+- `track`: an id for one run of a lane, from the commit that opens it down its first
+  parents until it ends or joins another lane. A segment has the track of the lane it
+  belongs to; a merge line has the track of the lane it runs into. The app highlights a
+  track when the pointer is over one of its commits. Colors repeat, tracks do not.
 - `lines`: the segments drawn inside this row's band. The band runs from y=0 (top) to y=1
   (bottom) and the node sits at y=0.5. A `top` segment runs from (x=`from`, y=0) to
   (x=`to`, y=0.5); a `bottom` segment from (x=`from`, y=0.5) to (x=`to`, y=1). x values
