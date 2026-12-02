@@ -49,14 +49,16 @@ export function rowSvg(row, laneCount, options = {}) {
   const radius = options.radius ?? 4;
   const width = lanesWidth(laneCount, laneWidth);
   const color = (c) => Number(c) & 7;
+  const track = (t) => Math.max(0, Math.trunc(Number(t) || 0));
   const paths = (row.lines ?? [])
-    .map((line) => `<path class="ln c${color(line.color)}" d="${lanePath(line, laneWidth, rowHeight)}"/>`)
+    .map((line) => `<path class="ln c${color(line.color)}" data-t="${track(line.track)}" d="${lanePath(line, laneWidth, rowHeight)}"/>`)
     .join("");
   const cx = num(laneX(row.lane, laneWidth));
   const cy = num(rowHeight / 2);
   const kind = options.merge ? "node merge" : "node";
-  let node = `<circle class="${kind} c${color(row.color)}" cx="${cx}" cy="${cy}" r="${radius}"/>`;
-  if (options.head) node = `<circle class="halo c${color(row.color)}" cx="${cx}" cy="${cy}" r="${radius + 3}"/>` + node;
+  const t = track(row.track);
+  let node = `<circle class="${kind} c${color(row.color)}" data-t="${t}" cx="${cx}" cy="${cy}" r="${radius}"/>`;
+  if (options.head) node = `<circle class="halo c${color(row.color)}" data-t="${t}" cx="${cx}" cy="${cy}" r="${radius + 3}"/>` + node;
   return `<svg class="lanes" width="${width}" height="${rowHeight}" viewBox="0 0 ${width} ${rowHeight}" aria-hidden="true" focusable="false">${paths}${node}</svg>`;
 }
 
@@ -132,6 +134,12 @@ export function visibleRange(scrollTop, viewportHeight, rowHeight, total, buffer
   const start = Math.max(0, first - buffer);
   const end = Math.min(total, first + count + buffer);
   return { start, end: Math.max(start, end) };
+}
+
+// Returns the CSS that brings one track forward while the graph has the "tracing" class.
+export function trackCss(track) {
+  const t = Math.max(0, Math.trunc(Number(track) || 0));
+  return `.graph.tracing .lanes [data-t="${t}"]{opacity:1}.graph.tracing .lanes .ln[data-t="${t}"]{stroke-width:2.5}`;
 }
 
 // Returns the first letter of a git file status such as "M", "A", "D" or "R100".

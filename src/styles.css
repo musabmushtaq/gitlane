@@ -548,6 +548,21 @@ kbd {
   opacity: 0.55;
 }
 
+.graph.tracing .lanes .ln,
+.graph.tracing .lanes .node,
+.graph.tracing .lanes .halo {
+  opacity: 0.25;
+  transition: opacity var(--speed) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph.tracing .lanes .ln,
+  .graph.tracing .lanes .node,
+  .graph.tracing .lanes .halo {
+    transition: none;
+  }
+}
+
 .graph.filtered .lanes {
   opacity: 0.35;
 }

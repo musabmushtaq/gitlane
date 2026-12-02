@@ -20,3 +20,5 @@ All notable changes are listed here. Format follows
 - App shell: top-bar repository switcher with recent and found repositories, commit filter,
   SVG graph with virtual scrolling, commit details panel, light and dark themes, and
   keyboard shortcuts.
+- Hovering a commit highlights its lane from where it starts to where it ends and dims the
+  others.
