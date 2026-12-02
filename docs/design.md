@@ -78,7 +78,7 @@ Selecting a repository loads its graph. The last repository opened is restored o
 |---|---|
 | `j` / `k` or arrows | Move the selection down and up |
 | `Enter` | Open the details panel |
-| `Esc` | Close the details panel or the dropdown |
+| `Esc` | Close the details panel or the dropdown, then clear the lane highlight |
 | `/` | Focus the filter |
 | `Ctrl+O` | Open the repository switcher |
 | `Ctrl+R` | Refresh |
@@ -88,7 +88,7 @@ Selecting a repository loads its graph. The last repository opened is restored o
 
 - All controls reachable by keyboard, with a visible focus ring.
 - Text contrast meets WCAG AA in both themes.
-- Colors are never the only way to tell branches apart; hovering a commit highlights its
+- Colors are never the only way to tell branches apart; selecting a commit highlights its
   lane.
 
 ## Out of scope for the first release
