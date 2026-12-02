@@ -109,6 +109,8 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
   let scanning = false;
   let promptMode = null;
   let returnFocus = null;
+  let navigated = false;
+  let pendingEnter = false;
 
   // Tells whether the dropdown is open.
   function isOpen() {
@@ -123,6 +125,8 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
     button.setAttribute("aria-expanded", "true");
     closePrompt();
     search.value = "";
+    navigated = false;
+    pendingEnter = false;
     renderList();
     search.focus();
     refreshFound();
@@ -131,6 +135,7 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
   // Closes the dropdown and returns focus to where it was.
   function close({ restoreFocus = true } = {}) {
     if (!isOpen()) return;
+    pendingEnter = false;
     menu.hidden = true;
     button.setAttribute("aria-expanded", "false");
     if (restoreFocus) (returnFocus && document.contains(returnFocus) ? returnFocus : button).focus();
@@ -151,7 +156,24 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
       return true;
     }).sort((a, b) => repoName(a).localeCompare(repoName(b)));
     scanning = false;
-    if (isOpen()) renderList();
+    if (!isOpen()) return;
+    const keep = navigated ? items[active]?.key : null;
+    renderList();
+    if (keep) {
+      const i = items.findIndex((item) => item.key === keep);
+      if (i >= 0) setActive(i);
+    }
+    if (pendingEnter) {
+      pendingEnter = false;
+      if (items[active]?.kind === "repo") items[active].action();
+    }
+  }
+
+  // Runs the active item. While a scan is running and the user has not picked an item, a
+  // repository match may still arrive, so Enter waits for the scan instead of running an action.
+  function enter() {
+    if (scanning && !navigated && items[active]?.kind !== "repo") { pendingEnter = true; return; }
+    items[active]?.action();
   }
 
   // Adds a section heading to the list.
@@ -164,7 +186,7 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
   }
 
   // Adds one selectable item to the list.
-  function addItem({ label, detail, action, removable, kind }) {
+  function addItem({ label, detail, action, removable, kind, key }) {
     const el = document.createElement("div");
     el.className = `menu-item ${kind}`;
     el.id = `${list.id}-${items.length}`;
@@ -179,7 +201,7 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
       sub.textContent = detail;
       el.append(sub);
     }
-    const item = { el, action, removable };
+    const item = { el, action, removable, kind, key: key ?? label };
     if (removable) {
       const x = document.createElement("button");
       x.type = "button";
@@ -192,7 +214,7 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
       el.append(x);
     }
     const index = items.length;
-    el.addEventListener("mousemove", () => { if (active !== index) setActive(index); });
+    el.addEventListener("mousemove", () => { if (active !== index) { navigated = true; setActive(index); } });
     el.addEventListener("click", () => action());
     items.push(item);
     list.append(el);
@@ -210,12 +232,12 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
     if (recent.length) {
       heading("Recent");
       for (const path of recent) {
-        addItem({ kind: "repo", label: repoName(path), detail: path, action: () => choose(path), removable: () => remove(path) });
+        addItem({ kind: "repo", key: pathKey(path), label: repoName(path), detail: path, action: () => choose(path), removable: () => remove(path) });
       }
     }
     if (others.length || scanning) {
       heading("Found");
-      for (const path of others) addItem({ kind: "repo", label: repoName(path), detail: path, action: () => choose(path) });
+      for (const path of others) addItem({ kind: "repo", key: pathKey(path), label: repoName(path), detail: path, action: () => choose(path) });
       if (scanning) {
         const note = document.createElement("div");
         note.className = "menu-note";
@@ -308,16 +330,17 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
   // Moves the active item by a step, wrapping around.
   function move(step) {
     if (!items.length) return;
+    navigated = true;
     setActive((active + step + items.length) % items.length);
   }
 
-  search.addEventListener("input", () => renderList());
+  search.addEventListener("input", () => { navigated = false; pendingEnter = false; renderList(); });
   search.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Home" && e.ctrlKey) { e.preventDefault(); setActive(0); }
-    else if (e.key === "End" && e.ctrlKey) { e.preventDefault(); setActive(items.length - 1); }
-    else if (e.key === "Enter") { e.preventDefault(); items[active]?.action(); }
+    else if (e.key === "Home" && e.ctrlKey) { e.preventDefault(); navigated = true; setActive(0); }
+    else if (e.key === "End" && e.ctrlKey) { e.preventDefault(); navigated = true; setActive(items.length - 1); }
+    else if (e.key === "Enter") { e.preventDefault(); enter(); }
     else if (e.key === "Delete" && !search.value && items[active]?.removable) { e.preventDefault(); items[active].removable(); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === "Tab") { close({ restoreFocus: false }); }
