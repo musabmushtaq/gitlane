@@ -22,3 +22,5 @@ All notable changes are listed here. Format follows
   keyboard shortcuts.
 - Hovering a commit highlights its lane from where it starts to where it ends and dims the
   others.
+- Native folder picker for "Open folder…" and "Add scan folder…", and an Open item for a
+  full path typed into the switcher search.

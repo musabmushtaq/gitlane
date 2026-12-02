@@ -5,7 +5,7 @@ import {
   escapeHtml, lanePath, lanesWidth, rowSvg, trackCss, sortRefs, refPills, relativeTime, matchesFilter,
   visibleRange, shortHash, statusLetter,
 } from "../src/render.js";
-import { normalizeState, addRecent, removeRecent, addScanFolder, repoName, MAX_RECENT } from "../src/repos.js";
+import { normalizeState, addRecent, removeRecent, addScanFolder, repoName, looksLikePath, MAX_RECENT } from "../src/repos.js";
 import { buildLog } from "../src/mock.js";
 import { parseLog } from "../src/parser.js";
 
@@ -176,4 +176,9 @@ test("the mock log parses into a history with merges, tags and a current branch"
   assert.ok(commits.some((c) => c.refs.some((r) => r.current)), "has the current branch");
   const index = new Map(commits.map((c, i) => [c.hash, i]));
   assert.ok(commits.every((c, i) => c.parents.every((p) => index.get(p) > i)), "children come before parents");
+});
+
+test("looksLikePath accepts absolute drive, UNC and POSIX paths only", () => {
+  for (const p of ["C:\\src\\gitlane", "d:/work", "\\\\server\\share", "/home/me/repo", "  C:\\x"]) assert.ok(looksLikePath(p), p);
+  for (const p of ["gitlane", "src\\gitlane", "C:", "", null]) assert.ok(!looksLikePath(p), String(p));
 });
