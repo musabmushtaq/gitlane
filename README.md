@@ -3,7 +3,9 @@
 A small, fast git graph viewer for the desktop, inspired by the VS Code extension
 [Git Graph](https://github.com/mhutchie/vscode-git-graph).
 
-> **Status:** early development (pre-0.1). The app opens an empty window; the graph is not built yet. See the [roadmap](docs/roadmap.md).
+> **Status:** early development (pre-0.1). A first working build shows the commit graph,
+> ref labels and commit details for any local repository. There is no installer yet. See
+> the [roadmap](docs/roadmap.md).
 
 ## Goals
 

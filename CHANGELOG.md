@@ -13,3 +13,10 @@ All notable changes are listed here. Format follows
 - Project documentation: README, roadmap, contributing guide, architecture and layout notes.
 - Git log parser that turns `git log` output into commit objects with parents and refs.
 - Integration test that parses every fixture repository with the real git log format.
+- Backend commands to open a repository, read its log, remotes and commit details, scan a
+  folder for repositories, and save the app state.
+- Graph layout that places commits in lanes and computes the lines between them, with
+  stable branch colors.
+- App shell: top-bar repository switcher with recent and found repositories, commit filter,
+  SVG graph with virtual scrolling, commit details panel, light and dark themes, and
+  keyboard shortcuts.
