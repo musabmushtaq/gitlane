@@ -6,6 +6,8 @@ All notable changes are listed here. Format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 - Tauri application skeleton that opens an empty window.
 - CI workflow running the frontend tests and a Rust check.
