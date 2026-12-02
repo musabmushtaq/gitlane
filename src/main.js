@@ -44,6 +44,7 @@ const switcher = createSwitcher({
   menu: $("repo-menu"),
   getState: () => app.state,
   scan: (root) => api.scanRepos(root),
+  pickFolder: (title) => api.pickFolder(title),
   onOpen: (path) => openRepo(path),
   onRemoveRecent: (path) => updateState(removeRecent(app.state, path)),
   onAddScanFolder: (path) => updateState(addScanFolder(app.state, path)),

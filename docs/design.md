@@ -51,9 +51,9 @@ Selecting a repository loads its graph. The last repository opened is restored o
 - Repositories that no longer exist are dropped from the list the next time it is shown.
 - The list of recent repositories and scan folders is stored as a small JSON file in the
   application's config folder. No database and no extra plugin are needed for that.
-- The folder picker for **Open folder…** needs a native dialog. The first-party Tauri
-  dialog plugin does this. It is a proposed dependency and is not added until it is
-  approved. Without it, a path can be pasted into a text field.
+- **Open folder…** and **Add scan folder…** use the native folder picker from the
+  first-party Tauri dialog plugin. A full path typed or pasted into the search field also
+  shows an **Open** item for that path.
 
 ## Look
 

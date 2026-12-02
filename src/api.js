@@ -65,3 +65,11 @@ export async function loadState() {
 export async function saveState(state) {
   return call("save_state", { state });
 }
+
+// Shows the native folder picker and returns the chosen path, null when cancelled, or
+// undefined when there is no native picker (the browser mock).
+export async function pickFolder(title) {
+  if (usingMock()) return undefined;
+  const picked = await call("plugin:dialog|open", { options: { directory: true, multiple: false, title } });
+  return typeof picked === "string" ? picked : null;
+}

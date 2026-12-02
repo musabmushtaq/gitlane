@@ -56,6 +56,11 @@ export function addScanFolder(state, path) {
   return { ...state, scanFolders: [...state.scanFolders, path.trim()] };
 }
 
+// Tells whether text looks like an absolute path (drive, UNC or POSIX), so it can be opened directly.
+export function looksLikePath(text) {
+  return /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(String(text ?? "").trim());
+}
+
 // Returns the paths that match a search query by name or path.
 export function filterPaths(paths, query) {
   const q = String(query ?? "").trim().toLowerCase();
@@ -66,8 +71,9 @@ export function filterPaths(paths, query) {
 let menuIds = 0;
 
 // Builds the switcher dropdown and wires its keyboard and mouse behavior.
-// `getState` supplies the state; `scan` lists repositories in a folder; the callbacks act on the user's choice.
-export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveRecent, onAddScanFolder }) {
+// `getState` supplies the state; `scan` lists repositories in a folder; `pickFolder` shows the native
+// folder picker (resolving to undefined when there is none); the callbacks act on the user's choice.
+export function createSwitcher({ button, menu, getState, scan, pickFolder, onOpen, onRemoveRecent, onAddScanFolder }) {
   const search = document.createElement("input");
   search.type = "text";
   search.className = "menu-search";
@@ -251,12 +257,16 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
       note.textContent = query ? "No matching repositories" : "No repositories yet";
       list.append(note);
     }
+    const typed = search.value.trim().replace(/^"(.*)"$/, "$1");
+    if (looksLikePath(typed)) {
+      addItem({ kind: "repo", key: `typed:${pathKey(typed)}`, label: `Open ${typed}`, action: () => choose(typed) });
+    }
     const sep = document.createElement("div");
     sep.className = "menu-sep";
     sep.setAttribute("role", "separator");
     list.append(sep);
-    addItem({ kind: "action", label: "Open folder…", action: () => openPrompt("open") });
-    addItem({ kind: "action", label: "Add scan folder…", action: () => openPrompt("scan") });
+    addItem({ kind: "action", label: "Open folder…", action: () => pick("open") });
+    addItem({ kind: "action", label: "Add scan folder…", action: () => pick("scan") });
     setActive(items.length ? 0 : -1);
   }
 
@@ -291,6 +301,32 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
     search.focus();
   }
 
+  // Asks for a folder with the native picker, or the inline path field when there is no picker.
+  async function pick(mode) {
+    let path;
+    try {
+      path = await pickFolder?.(mode === "open" ? "Open repository" : "Add a folder to scan for repositories");
+    } catch (err) {
+      console.warn("Folder picker failed:", err);
+    }
+    if (path === undefined) { openPrompt(mode); return; }
+    if (!isOpen()) return;
+    if (!path) { search.focus(); return; }
+    await usePath(mode, path);
+  }
+
+  // Opens a chosen folder as a repository, or adds it as a scan folder and rescans.
+  async function usePath(mode, path) {
+    if (mode === "open") {
+      choose(path);
+      return;
+    }
+    onAddScanFolder(path);
+    search.value = "";
+    search.focus();
+    await refreshFound();
+  }
+
   // Shows the inline path field for "Open folder…" or "Add scan folder…".
   function openPrompt(mode) {
     promptMode = mode;
@@ -315,16 +351,9 @@ export function createSwitcher({ button, menu, getState, scan, onOpen, onRemoveR
   async function confirmPrompt() {
     const path = promptInput.value.trim().replace(/^"(.*)"$/, "$1");
     if (!path) return;
-    if (promptMode === "open") {
-      closePrompt();
-      choose(path);
-    } else {
-      onAddScanFolder(path);
-      closePrompt();
-      search.value = "";
-      search.focus();
-      await refreshFound();
-    }
+    const mode = promptMode;
+    closePrompt();
+    await usePath(mode, path);
   }
 
   // Moves the active item by a step, wrapping around.
