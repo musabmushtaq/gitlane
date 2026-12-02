@@ -3,7 +3,15 @@
 A small, fast git graph viewer for the desktop, inspired by the VS Code extension
 [Git Graph](https://github.com/mhutchie/vscode-git-graph).
 
-> **Status:** early development (pre-0.1). Nothing to install yet. See the [roadmap](docs/roadmap.md).
+> **Status:** v0.1.0 is being released. It shows the commit graph, ref labels and commit
+> details for any local repository. See the [roadmap](docs/roadmap.md).
+
+## Install
+
+Download the installer for Windows from the
+[releases page](https://github.com/musabmushtaq/gitlane/releases): the `.exe` (NSIS) for a
+per-user install, or the `.msi`. gitlane needs [Git](https://git-scm.com) on the `PATH`.
+The installer sets up the WebView2 runtime if it is missing.
 
 ## Goals
 
@@ -19,7 +27,7 @@ A small, fast git graph viewer for the desktop, inspired by the VS Code extensio
 
 | Version | Scope |
 |---|---|
-| v0.1 | Commit graph, ref labels (branches, tags, HEAD), commit details, refresh |
+| v0.1 | Repository switcher, commit graph, ref labels (branches, tags, HEAD), commit details, refresh |
 | v0.2 | Branch filter, search, diff view, large-repo paging |
 | v0.3+ | Basic git actions, based on requests |
 
@@ -28,6 +36,7 @@ Full plan and dates: [docs/roadmap.md](docs/roadmap.md).
 ## Documentation
 
 - [Roadmap](docs/roadmap.md): milestones and timeline
+- [Design](docs/design.md): how the app should look and behave
 - [Architecture](docs/architecture.md): how the app is put together
 - [Graph layout](docs/graph-layout.md): how commits are placed into lanes
 - [Development guide](docs/development.md): build, run, test
